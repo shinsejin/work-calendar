@@ -1,0 +1,29 @@
+<!doctype html>
+<html lang="ko">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<meta name="theme-color" content="#FCFAF3">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-status-bar-style" content="default">
+<meta name="description" content="근무지별 근무시간과 급여를 한눈에 관리하는 근무캘린더">
+<link rel="manifest" href="./manifest.webmanifest">
+<link rel="apple-touch-icon" href="./icon-192.png">
+<link rel="icon" href="./icon-192.png">
+<link rel="stylesheet" href="./style.css">
+<title>근무캘린더</title>
+</head>
+<body>
+<div class="app">
+<header class="top"><div><h1 id="page-title">근무캘린더</h1><p id="page-subtitle">나의 근무와 수입 기록</p></div><button class="quiet" id="header-action" type="button">오늘</button></header>
+<div id="storage-warning" role="alert" hidden></div>
+<main id="main"></main>
+<nav aria-label="메인 메뉴" class="nav"><button data-tab="calendar" class="active" aria-current="page"><span class="nav-icon cal-icon"></span>캘린더</button><button data-tab="stats"><span class="nav-icon stats-icon"><i></i><i></i><i></i></span>수입 통계</button><button data-tab="workplaces"><span class="nav-icon workplace-icon"></span>근무지 관리</button></nav>
+</div>
+<dialog id="modal" aria-labelledby="modal-title"><div class="sheet"><div class="sheet-header"><h2 id="modal-title"></h2><button id="close-modal" class="quiet" type="button" aria-label="닫기">닫기</button></div><div id="modal-content"></div></div></dialog>
+<div id="toast" role="status" aria-live="polite"></div>
+<input type="file" id="import-file" accept=".json,application/json" hidden>
+<script src="./logic.js"></script>
+<script src="./app.js"></script>
+</body>
+</html>

@@ -1,0 +1,16 @@
+{
+  "id": "./",
+  "name": "근무캘린더",
+  "short_name": "근무캘린더",
+  "description": "근무지별 근무시간 및 급여 관리",
+  "lang": "ko",
+  "start_url": "./",
+  "scope": "./",
+  "display": "standalone",
+  "background_color": "#FCFAF3",
+  "theme_color": "#FCFAF3",
+  "icons": [
+    {"src":"./icon-192.png","sizes":"192x192","type":"image/png","purpose":"any"},
+    {"src":"./icon-512.png","sizes":"512x512","type":"image/png","purpose":"any maskable"}
+  ]
+}
