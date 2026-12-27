@@ -11,6 +11,7 @@ function monday(d){return addDays(d,-((d.getDay()+6)%7));}
 function monthBounds(d){return [new Date(d.getFullYear(),d.getMonth(),1,12),new Date(d.getFullYear(),d.getMonth()+1,0,12)];}
 function calendarDates(d){const [first,last]=monthBounds(d);const start=monday(first);const count=Math.ceil(((first.getDay()+6)%7+last.getDate())/7)*7;return Array.from({length:count},(_,i)=>addDays(start,i));}
 function monthWeeks(d){const [first,last]=monthBounds(d);const out=[];for(let m=monday(first);m<=last;m=addDays(m,7)){const end=addDays(m,6),fri=addDays(m,4);const start=m<first?first:m;const stop=end>last?last:end;out.push({start:dateKey(start),end:dateKey(stop),weekdayStart:dateKey(start),weekdayEnd:dateKey(fri>last?last:fri)});}return out;}
+function clockText(hour,minute){if(typeof hour!=='string'||typeof minute!=='string'||!/^\d{1,2}$/.test(hour)||!/^\d{0,2}$/.test(minute))return null;const h=Number(hour),m=Number(minute||0);if(h>23||m>59)return null;return pad(h)+':'+pad(m);}
 function clockMinutes(start,end,breakMin){if(!/^([01]\d|2[0-3]):[0-5]\d$/.test(start)||!/^([01]\d|2[0-3]):[0-5]\d$/.test(end)||!Number.isInteger(breakMin)||breakMin<0)return null;const tm=s=>Number(s.slice(0,2))*60+Number(s.slice(3));let n=tm(end)-tm(start);if(n<0)n+=1440;if(n<=0||n<=breakMin)return null;return n-breakMin;}
 function pay(minutes,rate,taxed){const gross=Math.round(minutes*rate/60);const deduction=taxed?Math.round(gross*33/1000):0;return {minutes,gross,deduction,net:gross-deduction};}
 function totals(records){return records.reduce((t,r)=>{const p=pay(r.minutes,r.rate,r.taxed);for(const k of Object.keys(t))t[k]+=p[k];return t;},{minutes:0,gross:0,deduction:0,net:0});}
@@ -33,6 +34,6 @@ function validateData(data){
  });
  return {schema:SCHEMA,workplaces,records};
 }
-const api={COLORS,SCHEMA,MAX_RATE,dateKey,parseDate,addDays,monday,monthBounds,calendarDates,monthWeeks,clockMinutes,pay,totals,between,validateData};
+const api={COLORS,SCHEMA,MAX_RATE,dateKey,parseDate,addDays,monday,monthBounds,calendarDates,monthWeeks,clockText,clockMinutes,pay,totals,between,validateData};
 if(typeof module==='object'&&module.exports)module.exports=api;else root.WorkLogic=api;
 })(typeof globalThis!=='undefined'?globalThis:this);

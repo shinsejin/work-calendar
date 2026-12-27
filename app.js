@@ -71,7 +71,7 @@ function renderWorkplaces(){
  const wk=w=>'<section class="card work-card"><div class="row"><h3 class="work-name">'+dot(w.color)+esc(w.name)+'</h3><div class="actions">'+(w.archived?'<button class="text-button" data-action="restore-work" data-id="'+esc(w.id)+'">복원</button>':'<button class="text-button" data-action="edit-work" data-id="'+esc(w.id)+'">수정</button><button class="text-button delete" data-action="archive-work" data-id="'+esc(w.id)+'">숨기기</button>')+'</div></div><div class="row" style="margin-top:10px"><span><span class="rate">'+won(w.rate)+'</span> <span class="small muted">/시간</span></span>'+tag(w.taxed)+'</div></section>';
  html+=active.map(wk).join('');
  if(archived.length)html+='<h3 class="section-title muted" style="margin-top:20px">숨긴 근무지</h3>'+archived.map(wk).join('');
- return html+'<section class="card"><h3 class="section-title">데이터 관리</h3><p class="muted small">기록은 현재 기기에 저장돼요. 휴대폰을 바꾸거나 앱을 재설치하기 전에 백업해 주세요.</p><div class="backups"><button class="outline" data-action="export">백업 내보내기</button><button class="outline" data-action="import">백업 불러오기</button></div><p class="help">복원 시 기존 데이터가 백업 파일 내용으로 교체됩니다.</p></section><div class="version">근무캘린더 · v1.0</div>';
+ return html+'<section class="card"><h3 class="section-title">데이터 관리</h3><p class="muted small">기록은 현재 기기에 저장돼요. 휴대폰을 바꾸거나 앱을 재설치하기 전에 백업해 주세요.</p><div class="backups"><button class="outline" data-action="export">백업 내보내기</button><button class="outline" data-action="import">백업 불러오기</button></div><p class="help">복원 시 기존 데이터가 백업 파일 내용으로 교체됩니다.</p></section><div class="version">근무캘린더 · v1.1</div>';
 }
 function render(){
  document.querySelectorAll('.nav button').forEach(b=>{const active=b.dataset.tab===tab;b.classList.toggle('active',active);if(active)b.setAttribute('aria-current','page');else b.removeAttribute('aria-current')});
@@ -100,6 +100,10 @@ function openWorkplace(id,fromDaily=false){
  if(commit(next)){render();toast('근무지가 저장됐어요.');if(fromDaily)openDaily();else closeModal();}
  });
 }
+function clockFields(id,label,value){
+ const [hour,minute]=(value||'').split(':');
+ return '<div class="clock-row"><span class="clock-label">'+label+'</span><div class="clock-pair"><div class="with-unit"><input id="'+id+'-hour" class="clock-number" type="text" inputmode="numeric" autocomplete="off" maxlength="2" aria-label="'+label+' 시" placeholder="00" value="'+esc(hour||'')+'"><span>시</span></div><div class="with-unit"><input id="'+id+'-minute" class="clock-number" type="text" inputmode="numeric" autocomplete="off" maxlength="2" aria-label="'+label+' 분" placeholder="00" value="'+esc(minute||'')+'"><span>분</span></div></div></div>';
+}
 function openDaily(editId=null){
  dailyOpen=true;
  const rs=dayRecords(),t=L.totals(rs),edit=editId?rs.find(r=>r.id===editId):null;
@@ -111,15 +115,16 @@ function openDaily(editId=null){
  if(edit&&!choices.some(w=>w.id===edit.workplaceId))choices.push(data.workplaces.find(w=>w.id===edit.workplaceId)||{id:edit.workplaceId,name:edit.name,rate:edit.rate,taxed:edit.taxed,color:edit.color,archived:true});
  const defaultId=edit?.workplaceId||choices[0]?.id;
  let mode=edit?.mode||'direct';
- html+='<form id="record-form" class="form card"><div class="row"><h3 class="section-title" style="margin:0">'+(edit?'근무 기록 수정':'근무 기록 추가')+'</h3>'+(edit?'<button type="button" class="quiet" data-action="cancel-edit">취소</button>':'')+'</div><label for="record-work">근무지</label><select id="record-work">'+choices.map(w=>'<option value="'+esc(w.id)+'" '+(w.id===defaultId?'selected':'')+'>'+esc(w.name)+(w.archived?' (숨김)':'')+'</option>').join('')+'</select><p id="record-rate" class="help"></p><span class="label">근무시간 입력 방식</span><div class="segment"><button type="button" data-record-mode="direct" class="'+(mode==='direct'?'active':'')+'">직접 입력</button><button type="button" data-record-mode="clock" class="'+(mode==='clock'?'active':'')+'">출퇴근 시간</button></div><div id="direct-fields"><div class="fields"><div><label for="hours">시간</label><div class="with-unit"><input id="hours" type="number" inputmode="numeric" min="0" max="24" step="1" value="'+(edit?Math.floor(edit.minutes/60):'')+'" placeholder="0"><span>시간</span></div></div><div><label for="minutes">분</label><div class="with-unit"><input id="minutes" type="number" inputmode="numeric" min="0" max="59" step="1" value="'+(edit?edit.minutes%60:'')+'" placeholder="0"><span>분</span></div></div></div></div><div id="clock-fields"><div class="fields"><div><label for="start">출근</label><input id="start" type="time" value="'+esc(edit?.start||'')+'"></div><div><label for="end">퇴근</label><input id="end" type="time" value="'+esc(edit?.end||'')+'"></div></div><label for="break">휴게시간 (분)</label><div class="with-unit"><input id="break" type="number" inputmode="numeric" min="0" max="1439" step="1" value="'+(edit?.breakMin||0)+'"><span>분</span></div><p class="help">퇴근 시간이 출근 시간보다 이르면 다음 날 퇴근으로 계산해요. 급여는 출근 날짜에 기록됩니다.</p></div><label for="record-note">메모 (선택)</label><textarea id="record-note" maxlength="1000" placeholder="특이사항을 입력하세요">'+esc(edit?.note||'')+'</textarea><div class="calc" id="record-calc"></div><div class="error" role="alert" id="record-error"></div><button type="submit" class="primary full">'+(edit?'수정 저장':'근무 기록 저장')+'</button></form>';
+ html+='<form id="record-form" class="form card"><div class="row"><h3 class="section-title" style="margin:0">'+(edit?'근무 기록 수정':'근무 기록 추가')+'</h3>'+(edit?'<button type="button" class="quiet" data-action="cancel-edit">취소</button>':'')+'</div><label for="record-work">근무지</label><select id="record-work">'+choices.map(w=>'<option value="'+esc(w.id)+'" '+(w.id===defaultId?'selected':'')+'>'+esc(w.name)+(w.archived?' (숨김)':'')+'</option>').join('')+'</select><p id="record-rate" class="help"></p><span class="label">근무시간 입력 방식</span><div class="segment"><button type="button" data-record-mode="direct" class="'+(mode==='direct'?'active':'')+'">직접 입력</button><button type="button" data-record-mode="clock" class="'+(mode==='clock'?'active':'')+'">출퇴근 시간</button></div><div id="direct-fields"><div class="fields"><div><label for="hours">시간</label><div class="with-unit"><input id="hours" type="number" inputmode="numeric" min="0" max="24" step="1" value="'+(edit?Math.floor(edit.minutes/60):'')+'" placeholder="0"><span>시간</span></div></div><div><label for="minutes">분</label><div class="with-unit"><input id="minutes" type="number" inputmode="numeric" min="0" max="59" step="1" value="'+(edit?edit.minutes%60:'')+'" placeholder="0"><span>분</span></div></div></div></div><div id="clock-fields">'+clockFields('start','출근',edit?.start)+clockFields('end','퇴근',edit?.end)+'<label for="break">휴게시간 (분)</label><div class="with-unit"><input id="break" type="number" inputmode="numeric" min="0" max="1439" step="1" value="'+(edit?.breakMin||0)+'"><span>분</span></div><p class="help">24시간제로 입력해 주세요. 예: 18시 30분 → 02시 00분. 분을 비우면 00분으로 계산하고, 자정을 넘긴 근무도 출근 날짜에 합산해요.</p></div><label for="record-note">메모 (선택)</label><textarea id="record-note" maxlength="1000" placeholder="특이사항을 입력하세요">'+esc(edit?.note||'')+'</textarea><div class="calc" id="record-calc"></div><div class="error" role="alert" id="record-error"></div><button type="submit" class="primary full">'+(edit?'수정 저장':'근무 기록 저장')+'</button></form>';
  showModal(dateLabel(selected),html);
  const form=$('record-form');
  function getWork(){
   const id=$('record-work').value;const w=choices.find(q=>q.id===id);
   return edit&&id===edit.workplaceId?{id,name:edit.name,rate:edit.rate,taxed:edit.taxed,color:edit.color}:w;
  }
+ function getClock(id){return L.clockText($(id+'-hour').value,$(id+'-minute').value);}
  function getMinutes(){
-  if(mode==='clock'){const b=Number($('break').value||0);return L.clockMinutes($('start').value,$('end').value,b);}
+  if(mode==='clock'){const b=Number($('break').value||0),start=getClock('start'),end=getClock('end');return start&&end?L.clockMinutes(start,end,b):null;}
   const h=Number($('hours').value||0),m=Number($('minutes').value||0);
   return Number.isInteger(h)&&Number.isInteger(m)&&h>=0&&m>=0&&m<60&&h*60+m>0&&h*60+m<=1440?h*60+m:null;
  }
@@ -132,10 +137,11 @@ function openDaily(editId=null){
   $('record-calc').innerHTML='<div class="row small muted"><span>세전 '+won(p.gross)+'</span><span>공제 '+won(p.deduction)+'</span></div><div class="row"><b>예상 실수령액</b><b class="money">'+won(p.net)+'</b></div>'+(mins?'<div class="small muted" style="margin-top:4px">실제 근무 '+duration(mins)+'</div>':'');
  }
  form.querySelectorAll('[data-record-mode]').forEach(b=>b.addEventListener('click',()=>{mode=b.dataset.recordMode;update()}));
+ form.querySelectorAll('.clock-number').forEach(input=>{input.addEventListener('input',()=>{input.value=input.value.replace(/[^0-9]/g,'').slice(0,2);});input.addEventListener('blur',()=>{if(/^\d$/.test(input.value))input.value='0'+input.value;});});
  form.addEventListener('input',update);form.addEventListener('change',update);update();
  form.addEventListener('submit',e=>{e.preventDefault();const w=getWork(),minutes=getMinutes();
-  if(!w||!minutes){$('record-error').textContent='올바른 근무시간을 입력해 주세요. (최대 24시간)';return}
-  const r={id:edit?.id||uid(),date:K(selected),workplaceId:w.id,name:w.name,rate:w.rate,taxed:w.taxed,color:w.color,minutes,note:$('record-note').value.trim(),mode,start:mode==='clock'?$('start').value:'',end:mode==='clock'?$('end').value:'',breakMin:mode==='clock'?Number($('break').value||0):0};
+  if(!w||!minutes){$('record-error').textContent=mode==='clock'?'출퇴근 시(0-23), 분(0-59), 휴게시간을 확인해 주세요.':'올바른 근무시간을 입력해 주세요. (최대 24시간)';return}
+  const r={id:edit?.id||uid(),date:K(selected),workplaceId:w.id,name:w.name,rate:w.rate,taxed:w.taxed,color:w.color,minutes,note:$('record-note').value.trim(),mode,start:mode==='clock'?getClock('start'):'',end:mode==='clock'?getClock('end'):'',breakMin:mode==='clock'?Number($('break').value||0):0};
   const next={...data,records:edit?data.records.map(q=>q.id===edit.id?r:q):[...data.records,r]};
   if(commit(next)){render();openDaily();toast(edit?'수정됐어요.':'근무 기록을 저장했어요.');}
  });
@@ -181,4 +187,4 @@ document.addEventListener('click',e=>{
  }
 });
 render();
-if('serviceWorker' in navigator&&location.protocol.startsWith('http'))window.addEventListener('load',()=>navigator.serviceWorker.register('./sw.js').catch(()=>{}));
+if('serviceWorker' in navigator&&location.protocol.startsWith('http'))window.addEventListener('load',()=>navigator.serviceWorker.register('./sw.js',{updateViaCache:'none'}).catch(()=>{}));
