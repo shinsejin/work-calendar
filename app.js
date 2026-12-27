@@ -28,10 +28,12 @@ function hero(rs,title){const t=L.totals(rs);return '<section class="card hero">
 function monthNav(){return '<div class="month-nav"><button class="arrow" data-action="prev" aria-label="이전 달">‹</button><h2>'+monthTitle(selected)+'</h2><button class="arrow" data-action="next" aria-label="다음 달">›</button></div>';}
 function renderCalendar(){
  const grouped=new Map();for(const r of data.records){if(!grouped.has(r.date))grouped.set(r.date,[]);grouped.get(r.date).push(r)}
- let cells='월화수목금토일'.split('').map((v,i)=>'<div class="weekday '+(i===5?'sat':i===6?'sun':'')+'">'+v+'</div>').join('');
- for(const [i,d] of L.calendarDates(selected).entries()){
+ const weekStart=data.weekStart===0?0:1;
+ const weekdays=weekStart===0?'일월화수목금토':'월화수목금토일';
+ let cells=weekdays.split('').map(v=>'<div class="weekday '+(v==='토'?'sat':v==='일'?'sun':'')+'">'+v+'</div>').join('');
+ for(const d of L.calendarDates(selected,weekStart)){
   const key=K(d),rs=grouped.get(key)||[],t=L.totals(rs),colors=[...new Set(rs.map(r=>r.color))];
-  const classes=['day',d.getMonth()!==selected.getMonth()?'out':'',key===K(selected)?'selected':'',key===K(dt())?'today':'',i%7===5?'sat':i%7===6?'sun':''].join(' ');
+  const classes=['day',d.getMonth()!==selected.getMonth()?'out':'',key===K(selected)?'selected':'',key===K(dt())?'today':'',d.getDay()===6?'sat':d.getDay()===0?'sun':''].join(' ');
   cells+='<button type="button" class="'+classes+'" data-action="date" data-date="'+key+'" aria-label="'+esc(dateLabel(d)+(rs.length?' 실수령액 '+won(t.net):' 기록 없음'))+'" '+(key===K(selected)?'aria-pressed="true"':'aria-pressed="false"')+'><span class="daynum">'+d.getDate()+'</span>'+(rs.length?'<span class="dayamt">'+number(t.net)+'</span><span class="dots">'+colors.slice(0,4).map(dot).join('')+(colors.length>4?'<small>+</small>':'')+'</span>':'')+'</button>';
  }
  const mr=monthRecords(), legend=new Map();data.workplaces.filter(w=>!w.archived).forEach(w=>legend.set(w.id+'|'+w.name,{name:w.name,color:w.color}));mr.forEach(r=>legend.set(r.workplaceId+'|'+r.name,{name:r.name,color:r.color}));
@@ -65,13 +67,14 @@ function renderStats(){
  return html+'<section class="card"><h3 class="section-title">근무지별 실수령액</h3>'+byWork(rs)+'</section>';
 }
 function renderWorkplaces(){
- let html='';
+ const weekStart=data.weekStart===0?0:1;
+ let html='<section class="card"><h3 class="section-title">달력 설정</h3><p class="small strong" style="margin-bottom:8px">주 시작 요일</p><div class="segment" style="margin-bottom:0" role="group" aria-label="달력 주 시작 요일"><button type="button" data-action="week-start" data-start="0" class="'+(weekStart===0?'active':'')+'" aria-pressed="'+(weekStart===0)+'">일요일</button><button type="button" data-action="week-start" data-start="1" class="'+(weekStart===1?'active':'')+'" aria-pressed="'+(weekStart===1)+'">월요일</button></div><p class="help">달력의 표시 순서만 바뀌어요. 수입 통계는 기존 월-금, 월-일 기준을 유지합니다.</p></section>';
  const active=data.workplaces.filter(w=>!w.archived),archived=data.workplaces.filter(w=>w.archived);
  if(!active.length)html+='<section class="card empty"><b>근무지를 먼저 등록해 주세요!</b>시급과 공제 여부를 설정하면<br>근무시간만 입력해도 급여가 계산돼요.<br><button class="primary" data-action="new-work">+ 근무지 추가</button></section>';
  const wk=w=>'<section class="card work-card"><div class="row"><h3 class="work-name">'+dot(w.color)+esc(w.name)+'</h3><div class="actions">'+(w.archived?'<button class="text-button" data-action="restore-work" data-id="'+esc(w.id)+'">복원</button>':'<button class="text-button" data-action="edit-work" data-id="'+esc(w.id)+'">수정</button><button class="text-button delete" data-action="archive-work" data-id="'+esc(w.id)+'">숨기기</button>')+'</div></div><div class="row" style="margin-top:10px"><span><span class="rate">'+won(w.rate)+'</span> <span class="small muted">/시간</span></span>'+tag(w.taxed)+'</div></section>';
  html+=active.map(wk).join('');
  if(archived.length)html+='<h3 class="section-title muted" style="margin-top:20px">숨긴 근무지</h3>'+archived.map(wk).join('');
- return html+'<section class="card"><h3 class="section-title">데이터 관리</h3><p class="muted small">기록은 현재 기기에 저장돼요. 휴대폰을 바꾸거나 앱을 재설치하기 전에 백업해 주세요.</p><div class="backups"><button class="outline" data-action="export">백업 내보내기</button><button class="outline" data-action="import">백업 불러오기</button></div><p class="help">복원 시 기존 데이터가 백업 파일 내용으로 교체됩니다.</p></section><div class="version">근무캘린더 · v1.2</div>';
+ return html+'<section class="card"><h3 class="section-title">데이터 관리</h3><p class="muted small">기록은 현재 기기에 저장돼요. 휴대폰을 바꾸거나 앱을 재설치하기 전에 백업해 주세요.</p><div class="backups"><button class="outline" data-action="export">백업 내보내기</button><button class="outline" data-action="import">백업 불러오기</button></div><p class="help">복원 시 기존 데이터가 백업 파일 내용으로 교체됩니다.</p></section><div class="version">근무캘린더 · v1.3</div>';
 }
 function render(){
  document.querySelectorAll('.nav button').forEach(b=>{const active=b.dataset.tab===tab;b.classList.toggle('active',active);if(active)b.setAttribute('aria-current','page');else b.removeAttribute('aria-current')});
@@ -182,6 +185,7 @@ document.addEventListener('click',e=>{
  case 'edit-work':openWorkplace(id);break;
  case 'archive-work':if(confirm('근무지를 숨길까요? 기존 근무·급여 기록은 유지됩니다.')&&commit({...data,workplaces:data.workplaces.map(w=>w.id===id?{...w,archived:true}:w)})){render();toast('근무지를 숨겼어요.')}break;
  case 'restore-work':if(commit({...data,workplaces:data.workplaces.map(w=>w.id===id?{...w,archived:false}:w)})){render();toast('근무지를 복원했어요.')}break;
+ case 'week-start':{const start=b.dataset.start==='0'?0:b.dataset.start==='1'?1:null;if(start!==null&&commit({...data,weekStart:start})){render();toast('달력 설정을 저장했어요.')}break;}
  case 'stats-mode':statsMode=b.dataset.mode;render();break;
  case 'export':if(loadProblem){toast('읽지 못한 기존 데이터는 백업할 수 없어요.');break}exportBackup();break;
  case 'import':$('import-file').click();break;

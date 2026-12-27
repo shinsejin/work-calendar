@@ -9,7 +9,7 @@ function parseDate(key){if(typeof key!=='string'||!/^\d{4}-\d{2}-\d{2}$/.test(ke
 function addDays(d,n){const a=new Date(d.getFullYear(),d.getMonth(),d.getDate()+n,12);return a;}
 function monday(d){return addDays(d,-((d.getDay()+6)%7));}
 function monthBounds(d){return [new Date(d.getFullYear(),d.getMonth(),1,12),new Date(d.getFullYear(),d.getMonth()+1,0,12)];}
-function calendarDates(d){const [first,last]=monthBounds(d);const start=monday(first);const count=Math.ceil(((first.getDay()+6)%7+last.getDate())/7)*7;return Array.from({length:count},(_,i)=>addDays(start,i));}
+function calendarDates(d,weekStart=1){const [first,last]=monthBounds(d);const offset=(first.getDay()-(weekStart===0?0:1)+7)%7;const start=addDays(first,-offset);const count=Math.ceil((offset+last.getDate())/7)*7;return Array.from({length:count},(_,i)=>addDays(start,i));}
 function monthWeeks(d){const [first,last]=monthBounds(d);const out=[];for(let m=monday(first);m<=last;m=addDays(m,7)){const end=addDays(m,6),fri=addDays(m,4);const start=m<first?first:m;const stop=end>last?last:end;out.push({start:dateKey(start),end:dateKey(stop),weekdayStart:dateKey(start),weekdayEnd:dateKey(fri>last?last:fri)});}return out;}
 function clockText(hour,minute){if(typeof hour!=='string'||typeof minute!=='string'||!/^\d{1,2}$/.test(hour)||!/^\d{0,2}$/.test(minute))return null;const h=Number(hour),m=Number(minute||0);if(h>23||m>59)return null;return pad(h)+':'+pad(m);}
 function clockMinutes(start,end,breakMin){if(!/^([01]\d|2[0-3]):[0-5]\d$/.test(start)||!/^([01]\d|2[0-3]):[0-5]\d$/.test(end)||!Number.isInteger(breakMin)||breakMin<0)return null;const tm=s=>Number(s.slice(0,2))*60+Number(s.slice(3));let n=tm(end)-tm(start);if(n<0)n+=1440;if(n<=0||n<=breakMin)return null;return n-breakMin;}
@@ -32,7 +32,7 @@ function validateData(data){
   if(r.mode==='clock'){if(clockMinutes(r.start,r.end,r.breakMin)!==r.minutes)throw Error('출퇴근 시간이 올바르지 않습니다.');start=r.start;end=r.end;breakMin=r.breakMin;}
   rs.add(r.id);return {id:r.id,workplaceId:r.workplaceId,date:r.date,name:r.name,rate:r.rate,taxed:r.taxed,color:r.color,minutes:r.minutes,note:r.note,mode:r.mode,start,end,breakMin};
  });
- return {schema:SCHEMA,workplaces,records};
+ return {schema:SCHEMA,workplaces,records,...(data.weekStart===0||data.weekStart===1?{weekStart:data.weekStart}:{})};
 }
 const api={COLORS,SCHEMA,MAX_RATE,dateKey,parseDate,addDays,monday,monthBounds,calendarDates,monthWeeks,clockText,clockMinutes,pay,totals,between,validateData};
 if(typeof module==='object'&&module.exports)module.exports=api;else root.WorkLogic=api;
