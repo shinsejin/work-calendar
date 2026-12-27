@@ -4,3 +4,5 @@
 @media (max-width:350px){.app{padding-left:9px;padding-right:9px}.dayamt{font-size:.57rem}.card{padding:12px}.cal{padding:9px 4px}.hero .columns b{font-size:.77rem}.stat-row{font-size:.75rem}.nav{padding-inline:4px}}
 
 .clock-row{display:grid;grid-template-columns:47px minmax(0,1fr);gap:10px;align-items:center;margin:9px 0}.clock-label{font-weight:750;font-size:.9rem}.clock-pair{display:grid;grid-template-columns:1fr 1fr;gap:8px;min-width:0}.clock-pair .with-unit{min-width:0}.clock-pair .with-unit input{font-variant-numeric:tabular-nums;font-weight:700;padding-right:35px;min-width:0}.clock-pair .with-unit span{right:11px}.clock-pair input::placeholder{color:#aaa294;font-weight:400}
+
+.form input[type=date]{display:block;min-width:0;min-height:44px;max-width:100%;-webkit-appearance:auto;appearance:auto}
