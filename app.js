@@ -74,7 +74,7 @@ function renderWorkplaces(){
  const wk=w=>'<section class="card work-card"><div class="row"><h3 class="work-name">'+dot(w.color)+esc(w.name)+'</h3><div class="actions">'+(w.archived?'<button class="text-button" data-action="restore-work" data-id="'+esc(w.id)+'">복원</button>':'<button class="text-button" data-action="edit-work" data-id="'+esc(w.id)+'">수정</button><button class="text-button delete" data-action="archive-work" data-id="'+esc(w.id)+'">숨기기</button>')+'</div></div><div class="row" style="margin-top:10px"><span><span class="rate">'+won(w.rate)+'</span> <span class="small muted">/시간</span></span>'+tag(w.taxed)+'</div></section>';
  html+=active.map(wk).join('');
  if(archived.length)html+='<h3 class="section-title muted" style="margin-top:20px">숨긴 근무지</h3>'+archived.map(wk).join('');
- return html+'<section class="card"><h3 class="section-title">데이터 관리</h3><p class="muted small">기록은 현재 기기에 저장돼요. 휴대폰을 바꾸거나 앱을 재설치하기 전에 백업해 주세요.</p><div class="backups"><button class="outline" data-action="export">백업 내보내기</button><button class="outline" data-action="import">백업 불러오기</button></div><p class="help">복원 시 기존 데이터가 백업 파일 내용으로 교체됩니다.</p></section><div class="version">근무캘린더 · v1.3</div>';
+ return html+'<section class="card"><h3 class="section-title">데이터 관리</h3><p class="muted small">기록은 현재 기기에 저장돼요. 휴대폰을 바꾸거나 앱을 재설치하기 전에 백업해 주세요.</p><div class="backups"><button class="outline" data-action="export">백업 내보내기</button><button class="outline" data-action="import">백업 불러오기</button></div><p class="help">복원 시 기존 데이터가 백업 파일 내용으로 교체됩니다.</p></section><div class="version">근무캘린더 · v1.4</div>';
 }
 function render(){
  document.querySelectorAll('.nav button').forEach(b=>{const active=b.dataset.tab===tab;b.classList.toggle('active',active);if(active)b.setAttribute('aria-current','page');else b.removeAttribute('aria-current')});
@@ -175,7 +175,7 @@ document.addEventListener('click',e=>{
  switch(action){
  case 'prev':navigate(-1);break;
  case 'next':navigate(1);break;
- case 'date':{const d=L.parseDate(b.dataset.date);if(d){selected=d;render();openDaily()}break;}
+ case 'date':{const d=L.parseDate(b.dataset.date);if(d){selected=d;render()}break;}
  case 'daily':openDaily();break;
  case 'edit-record':openDaily(id);break;
  case 'cancel-edit':openDaily();break;
