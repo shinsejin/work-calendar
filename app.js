@@ -14,7 +14,7 @@ const tag=t=>'<span class="tag '+(t?'':'none')+'">'+(t?'3.3% 공제':'공제 없
 const warning=(m)=>{$('storage-warning').hidden=!m;$('storage-warning').textContent=m||''};
 let data={schema:1,workplaces:[],records:[]},loadProblem=false,storageFailed=false;
 try{const raw=localStorage.getItem(KEY);if(raw)data=L.validateData(JSON.parse(raw));}catch(e){loadProblem=true;warning('저장된 데이터를 읽지 못했어요. 기존 데이터 보호를 위해 새 저장을 막았어요. 정상 백업 파일을 복원할 수 있습니다.');}
-let selected=dt(),tab='calendar',statsMode='month',dailyOpen=false,toastTimer;
+let selected=dt(),tab='calendar',statsMode='month',statsFilter='all',extraFilter='all',dailyOpen=false,toastTimer;
 function toast(m){$('toast').textContent=m;clearTimeout(toastTimer);toastTimer=setTimeout(()=>$('toast').textContent='',2800);}
 function commit(next,{restore=false}={}){
  if(loadProblem&&!restore){toast('기존 데이터 오류: 백업 복원이 필요해요.');return false}
@@ -25,7 +25,7 @@ function monthTitle(d){return d.getFullYear()+'년 '+(d.getMonth()+1)+'월';}
 function monthRecords(){const [a,b]=L.monthBounds(selected);return L.between(data.records,K(a),K(b));}
 function weekRecords(){let m=L.monday(selected);return L.between(data.records,K(m),K(L.addDays(m,6)));}
 function dayRecords(){return data.records.filter(r=>r.date===K(selected));}
-function hero(rs,title){const t=L.totals(rs);return '<section class="card hero"><p class="small muted">'+esc(title)+'</p><div class="big">'+won(t.net)+'</div><div class="columns"><div><span class="muted small">세전 수입</span><b>'+won(t.gross)+'</b></div><div><span class="muted small">3.3% 공제</span><b>'+won(t.deduction)+'</b></div><div><span class="muted small">근무시간</span><b>'+duration(t.minutes)+'</b></div></div>'+(rs.some(r=>r.mode==='extra')?'<div class="extra-summary">추가 수입 (포함) <b>'+won(L.totals(rs.filter(r=>r.mode==='extra')).net)+'</b></div>':'')+'</section>';}
+function hero(rs,title,showExtraSummary=true){const t=L.totals(rs);return '<section class="card hero"><p class="small muted">'+esc(title)+'</p><div class="big">'+won(t.net)+'</div><div class="columns"><div><span class="muted small">세전 수입</span><b>'+won(t.gross)+'</b></div><div><span class="muted small">3.3% 공제</span><b>'+won(t.deduction)+'</b></div><div><span class="muted small">근무시간</span><b>'+duration(t.minutes)+'</b></div></div>'+(showExtraSummary&&rs.some(r=>r.mode==='extra')?'<div class="extra-summary">추가 수입 (포함) <b>'+won(L.totals(rs.filter(r=>r.mode==='extra')).net)+'</b></div>':'')+'</section>';}
 function monthNav(){return '<div class="month-nav"><button class="arrow" data-action="prev" aria-label="이전 달">‹</button><h2>'+monthTitle(selected)+'</h2><button class="arrow" data-action="next" aria-label="다음 달">›</button></div>';}
 function renderCalendar(){
  const grouped=new Map();for(const r of data.records){if(!grouped.has(r.date))grouped.set(r.date,[]);grouped.get(r.date).push(r)}
@@ -52,11 +52,22 @@ function byWork(rs){
  if(!groups.size)return '<div class="empty">해당 기간에 등록된 근무기록이 없어요.</div>';
  return [...groups.entries()].map(([id,list])=>{const a=L.totals(list),last=list[list.length-1],w=data.workplaces.find(x=>x.id===id);return {a,last,w}}).sort((a,b)=>b.a.net-a.a.net).map(({a,last,w})=>'<div class="row"><span class="work-name">'+dot(w?.color||last.color)+esc(w?.name||last.name)+'</span><b class="money">'+won(a.net)+'</b></div><div class="row small muted"><span>'+duration(a.minutes)+'</span><span>세전 '+won(a.gross)+'</span></div><div class="bar"><i style="--color:'+esc(w?.color||last.color)+';width:'+(t.net?a.net/t.net*100:0)+'%"></i></div>').join('');
 }
+const STATS_FILTERS=[['all','전체 수입'],['wage','근무 급여'],['extra','추가 수입']];
+function filterStats(records){
+ return records.filter(r=>statsFilter==='all'||(statsFilter==='wage'?r.mode!=='extra':r.mode==='extra'&&(extraFilter==='all'||r.kind===extraFilter)));
+}
+function statsBreakdown(rs){
+ const sums=[['근무 급여',L.totals(rs.filter(r=>r.mode!=='extra')).net],...L.EXTRA_KINDS.map(k=>[k,L.totals(rs.filter(r=>r.mode==='extra'&&r.kind===k)).net])];
+ return '<section class="card"><h3 class="section-title">수입 구성</h3><div class="income-breakdown">'+sums.map(([label,amount])=>'<div class="row"><span>'+esc(label)+'</span><b class="money">'+won(amount)+'</b></div>').join('')+'</div></section>';
+}
 function renderStats(){
- const month=statsMode==='month',m=L.monday(selected),e=L.addDays(m,6),rs=month?monthRecords():weekRecords(),t=L.totals(rs);
+ const month=statsMode==='month',m=L.monday(selected),e=L.addDays(m,6),periodRecords=month?monthRecords():weekRecords(),rs=filterStats(periodRecords),t=L.totals(rs);
+ const label=statsFilter==='all'?'실수령액 합계':statsFilter==='wage'?'근무 급여 합계':extraFilter==='all'?'추가 수입 합계':extraFilter+' 합계';
  let html='<div class="segment" aria-label="통계 기간"><button data-action="stats-mode" data-mode="week" class="'+(!month?'active':'')+'" aria-pressed="'+(!month)+'">주간</button><button data-action="stats-mode" data-mode="month" class="'+(month?'active':'')+'" aria-pressed="'+month+'">월간</button></div>';
  html+=month?'<section class="card">'+monthNav()+'</section>':'<section class="card"><div class="month-nav"><button class="arrow" data-action="prev" aria-label="이전 주">‹</button><h2>'+shortDate(K(m))+' - '+shortDate(K(e))+'<span class="muted small" style="display:block;margin-top:3px">'+m.getFullYear()+'년</span></h2><button class="arrow" data-action="next" aria-label="다음 주">›</button></div></section>';
- html+=hero(rs,month?(selected.getMonth()+1)+'월 실수령액 합계':'주간 실수령액 합계');
+ html+='<section class="card stats-filters"><h3 class="section-title">수입 구분</h3><div class="segment three-modes" role="group" aria-label="수입 구분">'+STATS_FILTERS.map(([key,name])=>'<button type="button" data-action="stats-filter" data-filter="'+key+'" class="'+(statsFilter===key?'active':'')+'" aria-pressed="'+(statsFilter===key)+'">'+name+'</button>').join('')+'</div>'+(statsFilter==='extra'?'<div class="segment extra-filter" role="group" aria-label="추가 수입 종류">'+[['all','전체'],...L.EXTRA_KINDS.map(k=>[k,k==='기타 수입'?'기타':k])].map(([key,name])=>'<button type="button" data-action="extra-filter" data-filter="'+esc(key)+'" class="'+(extraFilter===key?'active':'')+'" aria-pressed="'+(extraFilter===key)+'">'+esc(name)+'</button>').join('')+'</div>':'')+'</section>';
+ html+=hero(rs,(month?(selected.getMonth()+1)+'월 ':'주간 ')+label,false);
+ if(statsFilter==='all')html+=statsBreakdown(periodRecords);
  if(month){
   html+='<section class="card"><h3 class="section-title">주별 소득</h3><div class="stat-row header"><span>기간</span><span>월-금 소계</span><span>전체</span></div>';
   for(const w of L.monthWeeks(selected)){const all=L.totals(L.between(rs,w.start,w.end)),wd=L.totals(L.between(rs,w.weekdayStart,w.weekdayEnd));html+='<div class="stat-row"><span>'+shortDate(w.start)+' - '+shortDate(w.end)+'</span><b>'+won(wd.net)+'</b><b class="money" style="white-space:normal">'+won(all.net)+'</b></div>';}
@@ -75,7 +86,7 @@ function renderWorkplaces(){
  const wk=w=>'<section class="card work-card"><div class="row"><h3 class="work-name">'+dot(w.color)+esc(w.name)+'</h3><div class="actions">'+(w.archived?'<button class="text-button" data-action="restore-work" data-id="'+esc(w.id)+'">복원</button>':'<button class="text-button" data-action="edit-work" data-id="'+esc(w.id)+'">수정</button><button class="text-button delete" data-action="archive-work" data-id="'+esc(w.id)+'">숨기기</button>')+'</div></div><div class="row" style="margin-top:10px"><span><span class="rate">'+won(w.rate)+'</span> <span class="small muted">/시간</span></span>'+tag(w.taxed)+'</div></section>';
  html+=active.map(wk).join('');
  if(archived.length)html+='<h3 class="section-title muted" style="margin-top:20px">숨긴 근무지</h3>'+archived.map(wk).join('');
- return html+'<section class="card"><h3 class="section-title">데이터 관리</h3><p class="muted small">기록은 현재 기기에 저장돼요. 휴대폰을 바꾸거나 앱을 재설치하기 전에 백업해 주세요.</p><div class="backups"><button class="outline" data-action="export">백업 내보내기</button><button class="outline" data-action="import">백업 불러오기</button></div><p class="help">복원 시 기존 데이터가 백업 파일 내용으로 교체됩니다.</p></section><div class="version">근무캘린더 · v1.5</div>';
+ return html+'<section class="card"><h3 class="section-title">데이터 관리</h3><p class="muted small">기록은 현재 기기에 저장돼요. 휴대폰을 바꾸거나 앱을 재설치하기 전에 백업해 주세요.</p><div class="backups"><button class="outline" data-action="export">백업 내보내기</button><button class="outline" data-action="import">백업 불러오기</button></div><p class="help">복원 시 기존 데이터가 백업 파일 내용으로 교체됩니다.</p></section><div class="version">근무캘린더 · v1.6</div>';
 }
 function render(){
  document.querySelectorAll('.nav button').forEach(b=>{const active=b.dataset.tab===tab;b.classList.toggle('active',active);if(active)b.setAttribute('aria-current','page');else b.removeAttribute('aria-current')});
@@ -190,6 +201,8 @@ document.addEventListener('click',e=>{
  case 'archive-work':if(confirm('근무지를 숨길까요? 기존 근무·급여 기록은 유지됩니다.')&&commit({...data,workplaces:data.workplaces.map(w=>w.id===id?{...w,archived:true}:w)})){render();toast('근무지를 숨겼어요.')}break;
  case 'restore-work':if(commit({...data,workplaces:data.workplaces.map(w=>w.id===id?{...w,archived:false}:w)})){render();toast('근무지를 복원했어요.')}break;
  case 'week-start':{const start=b.dataset.start==='0'?0:b.dataset.start==='1'?1:null;if(start!==null&&commit({...data,weekStart:start})){render();toast('달력 설정을 저장했어요.')}break;}
+ case 'stats-filter':if(STATS_FILTERS.some(([k])=>k===b.dataset.filter)){statsFilter=b.dataset.filter;render()}break;
+ case 'extra-filter':if(b.dataset.filter==='all'||L.EXTRA_KINDS.includes(b.dataset.filter)){extraFilter=b.dataset.filter;render()}break;
  case 'stats-mode':statsMode=b.dataset.mode;render();break;
  case 'export':if(loadProblem){toast('읽지 못한 기존 데이터는 백업할 수 없어요.');break}exportBackup();break;
  case 'import':$('import-file').click();break;
